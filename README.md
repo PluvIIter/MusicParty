@@ -125,6 +125,8 @@ docker run -d \
 音源按需启用，需要哪个源就把对应的 `*_ENABLED` 设为 `true`。
 DELIVERY_MODE决定由服务器分发音源链接还是通过服务器下载音频。网易云可设置为DIRECT_URL，B站需要设置为SERVER_DOWNLOAD，QQ音乐待测试。
 
+注意: 当前版本下，基于更新的cookie续期机制，cookie将会持久化，建议不在部署时的环境变量中填写cookie，而是在部署后在管理员面板中更新cookie，以使cookie续期持续作用。
+
 | 变量名 | 说明 |
 |:--|:--|
 | `NETEASE_ENABLED` | 是否启用网易云音乐源。 |
@@ -233,7 +235,6 @@ DELIVERY_MODE决定由服务器分发音源链接还是通过服务器下载音�
 
 * **随机播放**：从播放列表中随机选择歌曲播放。
 * **轮替播放**：按成员每人一首轮流播放。此时队列按成员分组，清空歌单按钮左侧的「个人随机 / 个人顺序」可以决定轮到自己时如何选歌。
-* **我的歌：播完保留／移除**：队列顶部的个人按钮，决定自己点的歌播完后是否留在队列里；所有播放模式都可用，默认播完移除。
 * **排序**：在顺序播放，或者轮替播放的个人顺序模式中，可以拖动播放列表中的歌曲排序。
 
 ---
@@ -310,18 +311,6 @@ DELIVERY_MODE决定由服务器分发音源链接还是通过服务器下载音�
 
 * **QQ音乐**
 浏览器打开QQ音乐网页版并登录，按F12开启控制台，选择网络，随便点开一个 `musicu.fcg` 请求，复制请求头中完整的 Cookie（含 `musicid`、`musickey`）。
-
-### Cookie 续期
-
-不设定时刷新。播放遇到凭据类错误（`SOURCE_AUTH_REQUIRED` / `RECOMMENDATION_AUTH_REQUIRED`）时，会在后台按需刷新该音源凭据一次并重试当前歌曲；同一音源 2 分钟内最多刷新一次，刷新失败则按正常失败处理。管理员也可以手动触发：
-
-- 网易云调用上游 `/login/refresh`，读取响应中的 `cookie` 字段；校验返回的 Cookie 确实处于登录态后才替换运行时凭据。
-- QQ音乐调用上游 `/login/refresh_credential`，用返回的 Credential 重建 Cookie。
-- 刷新成功后新 Cookie 立即用于后续请求，并写入 `data/source-credentials.json`；启动时环境变量优先，只有对应的 `NETEASE_COOKIE` / `QQMUSIC_COOKIE` 未设置或为空时才回退到该文件。因此想用刷新结果长期运行时，应清空对应的环境变量。
-- 刷新失败时保留旧 Cookie，只在日志与接口中报告失败，不会清空配置。refresh token 也失效、账号被风控或 Cookie 来源不可续期时，仍需管理员重新登录并粘贴 Cookie。
-- 保存 Cookie 与后台刷新共用同一把音源级锁：保存会等待正在进行的刷新结束（最长约 20 秒），保证最终生效的是管理员刚粘贴的值。
-- 管理员手动触发：`POST /api/admin/config/cookie/refresh`，请求体 `{"platform":"netease"}` 或 `{"platform":"qqmusic"}`；该请求会同步等待上游，最长约 40 秒，客户端超时应不小于 60 秒。
-- 凭据文件路径可用 `SOURCE_CREDENTIAL_FILE` 修改，该文件包含明文登录凭据，应限制访问权限并排除在备份分享之外。
 
 ---
 
