@@ -72,10 +72,11 @@ jobs:
       - name: Checkout Netease API Enhanced
         uses: actions/checkout@v4
         with:
-          # 上游仓库 NeteaseCloudMusicApiEnhanced/api-enhanced 已于 2026-12-11 清空（仅剩版权声明），
-          # 改为固定引用其 fork 中清理前的最后一个上游提交，避免发布构建随上游变化而漂移。
-          repository: qlzhj03/api-enhanced
-          ref: 36b89371d093e687a8dd6c7181368b080181ecce
+          # 上游仓库 NeteaseCloudMusicApiEnhanced/api-enhanced 已于 2026-12-11 清空（仅剩版权声明）。
+          # 固定引用 4.41.1 的完整快照（与 v1.6.0 发布构建所用版本一致），避免构建输入漂移；
+          # 4.42.0 换用了 @yao-pkg/pkg 6 且 pkg-fetch v3.6 已无 node18 缓存，旧版 pkg 5.8.1 才可正常打包。
+          repository: Mirakelor/NeteaseCloudMusicApiEnhanced
+          ref: 35fb65be112714d1a9c9a4495fde0d090c4e4f77
           path: external-api-source
           clean: true
 
