@@ -22,6 +22,23 @@
                 </button>
                 <button
                     type="button"
+                    :disabled="!player.connected || userStore.isGuest"
+                    :aria-label="memberRetain ? '我的歌：播完保留' : '我的歌：播完移除'"
+                    :title="
+                        memberRetain ? '我的歌：播完保留（点击改为播完移除）' : '我的歌：播完移除（点击改为播完保留）'
+                    "
+                    class="p-1.5 border transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    :class="
+                        memberRetain
+                            ? 'border-accent text-accent'
+                            : 'border-line text-ink-muted hover:text-accent hover:border-accent'
+                    "
+                    @click="toggleMemberRetain"
+                >
+                    <component :is="memberRetain ? Pin : PinOff" class="w-4 h-4" aria-hidden="true" />
+                </button>
+                <button
+                    type="button"
                     @click="askClear"
                     :disabled="clearing || !player.connected || userStore.isGuest || mineCount === 0"
                     aria-label="清空我的歌单"
@@ -266,7 +283,7 @@
 import { computed, provide, ref } from 'vue';
 import { useVirtualList } from '@vueuse/core';
 import { usePlayerStore } from '../stores/player';
-import { Shuffle, Repeat, ListOrdered, ChevronDown, ChevronRight, User, Trash2 } from 'lucide-vue-next';
+import { Shuffle, Repeat, ListOrdered, ChevronDown, ChevronRight, User, Trash2, Pin, PinOff } from 'lucide-vue-next';
 import { useUserStore } from '../stores/user';
 import QueueItem from './QueueItem.vue';
 import { useToast } from '../composables/useToast';
@@ -277,6 +294,7 @@ const player = usePlayerStore();
 const queue = computed(() => player.queue);
 const userStore = useUserStore();
 const memberShuffle = computed(() => player.memberShufflePreferences[userStore.userToken] ?? true);
+const memberRetain = computed(() => player.memberRetainPreferences[userStore.userToken] ?? false);
 const reorder = useQueueReorder(player, userStore);
 provide('queueReorder', reorder);
 const claiming = ref('');
@@ -288,6 +306,11 @@ const toggleMemberShuffle = () => {
     const next = !memberShuffle.value;
     player.setMemberShuffle(next);
     toast.success(next ? '个人选曲：随机' : '个人选曲：顺序');
+};
+const toggleMemberRetain = () => {
+    const next = !memberRetain.value;
+    player.setMemberRetain(next);
+    toast.success(next ? '我的歌：播完保留' : '我的歌：播完移除');
 };
 const canClaim = (group) =>
     player.config.allowPlaylistClaim === true &&
